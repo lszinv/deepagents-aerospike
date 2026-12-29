@@ -1,0 +1,107 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "deepagents-aerospike"
+description = "Aerospike-backed checkpoint persistence for Deep Agents"
+license = "Apache-2.0 AND MIT"
+license-files = ["LICENSE", "LICENSE-MIT"]
+readme = "README.md"
+
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+]
+
+version = "0.1.0"
+requires-python = ">=3.11,<4.0"
+keywords = ["deepagents", "langgraph", "checkpoint", "aerospike", "persistence"]
+
+dependencies = [
+    "deepagents>=0.7.0,<0.8.0",
+    "langgraph>=1.2.12,<2.0.0",
+    "langgraph-checkpoint-aerospike>=0.4.0,<0.5.0",
+    "aerospike-sdk==1.1.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["deepagents_aerospike"]
+
+[project.urls]
+Repository = "https://github.com/aerospike-community/deepagents-aerospike"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1,<10.0.0",
+    "pytest-asyncio>=1.4.0",
+    "pytest-socket",
+    "pytest-timeout>=2.4.0,<3.0.0",
+    "ruff>=0.15.20,<0.16.0",
+    "ty>=0.0.54,<1.0.0",
+]
+
+[tool.uv.sources]
+# PyPI 0.3.0 uses the legacy client; this upstream revision uses aerospike-sdk.
+langgraph-checkpoint-aerospike = { git = "https://github.com/aerospike/langgraph-aerospike.git", rev = "e0a03b9ece4575de6bc5537ff1ceedbbe2b6f259", subdirectory = "packages/langgraph-checkpoint-aerospike" }
+
+[tool.ty.environment]
+python-version = "3.11"
+
+[tool.ruff]
+line-length = 150
+
+[tool.ruff.format]
+docstring-code-format = true
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    "COM812",  # Messes with the formatter
+    "ISC001",  # Messes with the formatter
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+ignore-var-parameters = true
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.pytest.ini_options]
+addopts = "--strict-markers --strict-config"
+testpaths = ["tests"]
+markers = [
+    "integration: mark test as requiring Aerospike server",
+]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+filterwarnings = [
+    "error",
+    # `langchain_core` imports `pydantic.v1` during collection on Python 3.14+.
+    "ignore:Core Pydantic V1 functionality isn't compatible:UserWarning",
+    # `google.genai.types` builds a union alias out of `typing._UnionGenericAlias`
+    # at import time, which Python 3.14 deprecates. Nothing here can act on it --
+    # it fires before any of our code runs and is fixed by upgrading the SDK.
+    "ignore:'_UnionGenericAlias' is deprecated:DeprecationWarning:google\\.genai\\.types",
+]
+
+[tool.ruff.lint.extend-per-file-ignores]
+"tests/**/*.py" = [
+    "S101",
+    "D",
+    "ANN",
+    "ARG",
+    "FBT",
+    "INP001",
+    "SLF001",
+    "PLC0415",
+    "PLR2004",  # Magic values are idiomatic in test assertions.
+    "TRY003",  # Test stubs/monkeypatches intentionally raise simple exceptions.
+    "EM101",  # Test stubs use literal exception messages.
+]
